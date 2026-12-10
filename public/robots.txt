@@ -1,0 +1,5 @@
+# robots.txt — planning MiProd
+# Espace réservé aux membres (accès sur invitation) : rien n'est exploré.
+
+User-agent: *
+Disallow: /
