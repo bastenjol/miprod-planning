@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Page introuvable — 404</title>
+<style>
+  :root { --bg: #0a0a0b; --fg: #f3f3f1; --dim: #8a8a88; --red: #ff1f3d; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
+    padding: 2rem clamp(1.25rem, 6vw, 4rem);
+    background:
+      radial-gradient(circle at 80% 20%, rgba(255,31,61,0.14) 0%, transparent 40%),
+      linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px) 0 0 / 48px 48px,
+      linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px) 0 0 / 48px 48px,
+      var(--bg);
+    color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .code { font-family: ui-monospace, monospace; font-size: .8rem; letter-spacing: .18em; color: var(--red); }
+  h1 { font-family: Impact, "Arial Narrow", sans-serif; font-weight: 400; font-size: clamp(3rem, 12vw, 7rem); line-height: .95; margin: 1rem 0 1.5rem; }
+  h1 span { color: var(--red); }
+  p { color: var(--dim); max-width: 46ch; line-height: 1.6; }
+  a.btn {
+    display: inline-block; margin-top: 2rem; padding: .85rem 1.3rem; border: 1px solid var(--fg);
+    border-radius: 14px; color: var(--bg); background: var(--fg); text-decoration: none;
+    font-family: ui-monospace, monospace; font-size: .75rem; letter-spacing: .16em; text-transform: uppercase;
+    transition: background .3s, border-color .3s, color .3s;
+  }
+  a.btn:hover { background: var(--red); border-color: var(--red); color: var(--fg); }
+</style>
+</head>
+<body>
+  <div class="code">ERREUR 404 · PAGE NOT FOUND</div>
+  <h1>Page introuvable<span>.</span></h1>
+  <p>Cette page n'existe pas ou a été déplacée.<br>This page does not exist or has been moved.</p>
+  <p><a class="btn" href="/">Retour à l'accueil / Back to home</a></p>
+</body>
+</html>
