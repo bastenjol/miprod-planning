@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiProd</title>
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,800;1,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday club tool, friendly and quick to scan
+   IDEA a photo lab job board: each event is a job ticket that moves through shoot, offload, edit, delivered
+   PICTURE the board of event tickets itself, with the club's white mascot on a black darkroom band
+   COLOUR white ground, black ink and band; safelight red, amber, blue and green mark the four stages
+   TYPE Nunito 800 (rounded, like the logo lettering) + Nunito
+   LAYOUT black band with logo and account, tabs and stats under it, then tickets grouped by month; tickets stack on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f10);--ink:light-dark(#121212,#f2f2ef);--mute:light-dark(#686868,#9d9d98);--line:light-dark(#e6e6e3,#2a2a2a);--soft:light-dark(#f4f4f2,#1a1a1b);--band:#121212;--s1:#d7263d;--s2:#c9861a;--s3:#2f62c4;--s4:#1f8a55}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit}
+.wrap{max-width:1140px;margin:0 auto;padding:0 max(4vw,16px)}
+.band{background:var(--band);color:#fff}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:14px}
+.logo{height:80px;width:auto;display:block}
+.who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pill{appearance:none;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer;font-weight:600}
+.pill:hover{border-color:#fff}
+.btn{appearance:none;border:0;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 18px;min-height:44px;font-weight:800;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.small{min-height:36px;padding:6px 14px;font-size:14px}
+.btn.danger{background:#b3261e;color:#fff}
+.btn[disabled]{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--s3);outline-offset:2px}
+.linkb{appearance:none;border:0;background:none;padding:0;color:inherit;text-decoration:underline;cursor:pointer}
+.head{padding-block:26px 8px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+h1{font-size:clamp(30px,4.5vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0}
+.sub{color:var(--mute);margin:6px 0 0;max-width:60ch}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0 6px}
+.stat{border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:30px;line-height:1;font-weight:800}
+.stat span{font-size:13px;color:var(--mute)}
+.stat.warn b{color:var(--s1)}
+.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-block:12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs button{appearance:none;border:0;background:none;color:var(--mute);font-weight:800;padding:10px 14px;min-height:44px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+input[type=search],input[type=email],input[type=password],input[type=text],input[type=url]{width:100%;font-size:16px;padding:10px 14px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.search{flex:1 1 220px;max-width:300px}
+main{padding-block:10px 40px}
+.month{font-size:20px;font-weight:800;margin:26px 0 10px;text-transform:capitalize}
+.ev{display:grid;grid-template-columns:84px minmax(0,1fr) minmax(0,330px);gap:16px;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;align-items:start}
+.ev.mine{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink)}
+.ev.empty{background:var(--soft)}
+.date{text-align:center;border-radius:12px;background:var(--band);color:#fff;padding:8px 4px}
+.date .wd{font-size:13px;text-transform:uppercase;letter-spacing:.04em;opacity:.8}
+.date .d{font-size:32px;font-weight:800;line-height:1}
+.date .m{font-size:13px;text-transform:capitalize}
+.ev h3{margin:0;font-size:18px;line-height:1.25;font-weight:800}
+.meta{color:var(--mute);font-size:14px;margin:2px 0 8px}
+.team{display:flex;flex-wrap:wrap;gap:6px}
+.who-chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px 4px 4px;font-size:14px;background:var(--soft);border:1px solid var(--line)}
+.av{width:24px;height:24px;border-radius:999px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff}
+.st{font-size:12px;font-weight:800;border-radius:999px;padding:2px 8px;color:#fff;white-space:nowrap}
+.st.shooting,.av.shooting{background:var(--s1)}.st.transfer,.av.transfer{background:var(--s2)}.st.editing,.av.editing{background:var(--s3)}.st.done,.av.done{background:var(--s4)}
+.nobody{font-size:14px;color:var(--s1);font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:800;border-radius:6px;padding:2px 8px;border:1px solid var(--line)}
+.tag.presta{background:var(--band);color:#fff;border-color:var(--band)}
+.tag.sent{background:color-mix(in srgb,var(--s4) 14%,var(--bg));color:var(--s4);border-color:color-mix(in srgb,var(--s4) 40%,var(--bg))}
+.tag.wait{color:var(--s2);border-color:color-mix(in srgb,var(--s2) 45%,var(--bg))}
+.adm{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px}
+.adm label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:36px}
+.adm input[type=checkbox]{width:20px;height:20px;accent-color:var(--s4)}
+.adm select,.pr select{font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:36px}
+.pr input{min-height:38px;padding:6px 10px;font-size:14px}
+.pr td{padding:4px 4px}
+.pr .w1{min-width:120px}.pr .w2{min-width:170px}.pr .w3{width:96px}
+.pr td:nth-child(4) select{max-width:118px}
+#recf{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#recf input{flex:1 1 180px;max-width:260px}
+.desc{font-size:14px;color:var(--mute);margin-top:8px}
+.desc summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.desc p{white-space:pre-line;margin:6px 0 0}
+.act{display:grid;gap:8px;justify-items:stretch}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.steps button{appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--mute);border-radius:10px;padding:6px 4px;min-height:52px;font-size:12px;font-weight:700;line-height:1.15;cursor:pointer}
+.steps button .n{display:block;font-size:15px;font-weight:800}
+.steps button{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}
+.steps button.on{color:#fff;border-color:transparent}
+.steps button.on.shooting{background:var(--s1)}.steps button.on.transfer{background:var(--s2)}.steps button.on.editing{background:var(--s3)}.steps button.on.done{background:var(--s4)}
+.steps button.past{color:var(--ink);background:var(--soft)}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row input{flex:1 1 160px}
+.small{font-size:13px;color:var(--mute)}
+.btn.small{color:var(--bg)}.btn.ghost.small{color:var(--ink)}.btn.danger.small{color:#fff}
+a.files{color:inherit;font-weight:700}
+.empty-state{border:1px dashed var(--line);border-radius:16px;padding:30px;text-align:center;color:var(--mute);margin-top:20px}
+.note{font-size:13px;color:var(--mute)}
+.err{color:#b3261e;font-size:14px;min-height:1em;margin:0}
+.ok{color:var(--s4);font-size:14px;font-weight:700;margin:0}
+.card{background:var(--bg);color:var(--ink);border-radius:20px;padding:clamp(20px,4vw,32px);width:min(440px,100%);display:grid;gap:12px}
+.card h2{margin:0;font-size:26px;font-weight:800;line-height:1.1}
+.card label{font-size:14px;font-weight:700;margin-top:4px}
+.card form{display:grid;gap:8px}
+.gate{min-height:100svh;background:var(--band);display:grid;place-items:center;padding:24px 16px;gap:20px;align-content:center}
+.gate .logo{height:120px;margin:0 auto}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);overflow-y:auto;padding:max(4vh,12px) 12px;overscroll-behavior:contain}
+.ov[hidden],[hidden]{display:none!important}
+.ov .card{margin:0 auto;width:min(560px,100%)}
+.ov .card.wide{width:min(920px,100%)}
+.x{justify-self:end}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:700}
+td select{font-size:15px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:36px}
+.scroll{overflow-x:auto}
+.copyline{display:flex;gap:6px}
+.copyline input{font-size:13px}
+.prose h3{font-size:17px;margin:16px 0 4px}.prose p,.prose li{font-size:15px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:40}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+footer{border-top:1px solid var(--line);padding-block:18px;font-size:14px;color:var(--mute)}
+@media(max-width:820px){.ev{grid-template-columns:70px minmax(0,1fr)}.act{grid-column:1/-1}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.tabs{flex-wrap:wrap;overflow:visible}.tabs button{padding:8px 12px;min-height:40px}.logo{height:54px}.search{max-width:none}.date .d{font-size:26px}.stats{gap:8px}.stat b{font-size:24px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="gate" class="gate" hidden>
+  <img class="logo" src="/logo.png" alt="MiProd">
+  <div class="card" id="gatebox"></div>
+  <button class="linkb" id="privbtn" style="color:#bbb;font-size:14px">Confidentialité et données personnelles</button>
+</div>
+
+<div id="app" hidden>
+  <header class="band"><div class="wrap bar">
+    <img class="logo" src="/logo.png" alt="MiProd">
+    <div class="who"><span id="hello" style="opacity:.8"></span><button class="pill" id="adminbtn" hidden>Membres</button><button class="pill" id="acctbtn">Mon compte</button></div>
+  </div></header>
+  <div class="wrap">
+    <div class="head"><div><h1>Couverture photo des évènements</h1><p class="sub">Indique les évènements que tu photographies ou filmes, puis fais avancer ta fiche jusqu'au dépôt des fichiers. Tout le club voit qui couvre quoi.</p></div></div>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="tools"><div class="wrap" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;width:100%">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-v="up" aria-selected="true">À venir</button>
+      <button role="tab" data-v="mine" aria-selected="false">Mes évènements</button>
+      <button role="tab" data-v="presta" aria-selected="false">Prestations</button>
+      <button role="tab" data-v="past" aria-selected="false">Passés</button>
+    </div>
+    <div class="search"><input type="search" id="q" placeholder="Rechercher un évènement, un lieu, un membre" aria-label="Rechercher"></div>
+  </div></div>
+  <main class="wrap" id="list"></main>
+  <footer><div class="wrap">MiProd, club photo et vidéo. Les évènements viennent du calendrier des associations (les formations n'y figurent pas). <button class="linkb" id="privbtn2">Confidentialité et données personnelles</button></div></footer>
+</div>
+
+<div class="ov" id="acct" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="acctt">
+  <button class="btn ghost small x" data-close="acct">Fermer</button>
+  <h2 id="acctt">Mon compte</h2>
+  <form id="namef"><label for="nm">Nom affiché pour le club</label><div class="row"><input id="nm" type="text" maxlength="60" required autocomplete="name"><button class="btn small" type="submit">Enregistrer</button></div></form>
+  <p class="small" id="acctmail"></p>
+  <div class="row"><button class="btn" id="logout">Se déconnecter</button><a class="btn ghost" href="/api/export" download="mes-donnees-miprod.json" style="text-decoration:none;display:inline-flex;align-items:center">Exporter mes données</a></div>
+  <p class="note">Pour changer de mot de passe, déconnecte-toi puis utilise « Mot de passe oublié ? ».</p>
+  <div id="delbox"><button class="linkb" id="del" style="color:#b3261e">Supprimer mon compte</button></div>
+</div></div>
+
+<div class="ov" id="admin" hidden><div class="card wide" role="dialog" aria-modal="true" aria-labelledby="admint">
+  <button class="btn ghost small x" data-close="admin">Fermer</button>
+  <h2 id="admint">Membres du club</h2>
+  <form id="invf"><label for="invm">Inviter un membre par e-mail</label><div class="row"><input id="invm" type="email" placeholder="prenom.nom@exemple.fr" required><button class="btn" type="submit">Inviter</button></div></form>
+  <div id="invres"></div>
+  <div id="members"></div>
+  <h2 style="margin-top:22px;font-size:22px">Prestations du planning</h2>
+  <p class="note">Un évènement du calendrier est marqué « Prestation » si son titre contient tous les mots d'une des formulations (séparées par des virgules), pendant l'un des mois indiqués (vide : toute l'année). Les accents et majuscules sont ignorés ; « campagne » reconnaît aussi « campagnes ». Sur chaque évènement, tu peux aussi forcer ou retirer le marquage.</p>
+  <form id="recf" class="row"><label for="rec" style="font-weight:700;font-size:14px">Destinataire des contenus</label><input id="rec" type="text" maxlength="60" style="max-width:240px"><button class="btn small" type="submit">Enregistrer</button></form>
+  <div id="prestas"></div>
+</div></div>
+
+<div class="ov" id="priv" hidden><div class="card wide prose" role="dialog" aria-modal="true" aria-labelledby="privt">
+  <button class="btn ghost small x" data-close="priv">Fermer</button>
+  <h2 id="privt">Confidentialité et données personnelles</h2>
+  <p>Cette page explique, conformément au RGPD (Règlement général sur la protection des données), quelles données le site de MiProd conserve et pourquoi.</p>
+  <h3>Responsable du traitement</h3><p>Le club MiProd, représenté par Bastien Enjolras, joignable à <b id="contact"></b>.</p>
+  <h3>Données conservées</h3><ul><li>Pour chaque membre : adresse e-mail, nom affiché, mot de passe sous forme chiffrée (jamais en clair), rôle (membre ou administrateur) et date de création du compte.</li><li>Pour chaque évènement couvert : le nom du membre, son état d'avancement, le lien éventuel vers les fichiers, ainsi que le titre et la date de l'évènement.</li><li>Un cookie de session, strictement nécessaire pour rester connecté (30 jours).</li></ul>
+  <p>Ces informations sont visibles par les membres connectés du club, et par eux seuls. Aucune publicité, aucun traceur, aucune revente.</p>
+  <h3>Pourquoi</h3><p>Organiser la couverture photo et vidéo des évènements des associations et suivre l'avancement des fichiers. La base légale est l'intérêt légitime du club à organiser ses activités, auquel s'ajoute ton accord en acceptant l'invitation.</p>
+  <h3>Qui y a accès</h3><p>Les membres du club. Les données sont hébergées par Cloudflare, Inc. ; les e-mails d'invitation et de réinitialisation sont envoyés par Resend. Ces prestataires peuvent traiter des données hors de l'Union européenne, dans le cadre de garanties contractuelles prévues par le RGPD.</p>
+  <h3>Durée de conservation</h3><p>Tant que le compte existe. Les invitations expirent après 14 jours, les liens de mot de passe après 1 heure.</p>
+  <h3>Tes droits</h3><p>Tu peux récupérer tes données (« Exporter mes données »), modifier ton nom, ou supprimer ton compte et tes inscriptions (« Supprimer mon compte »). Pour toute autre demande, écris à l'adresse ci-dessus. Tu peux aussi adresser une réclamation à la CNIL (Commission nationale de l'informatique et des libertés), sur cnil.fr.</p>
+</div></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const CONTACT_EMAIL="bastenjol@outlook.fr";
+const STEPS=[["shooting","Prise de vue","photos, vidéos"],["transfer","Récupération","des fichiers"],["editing","Retouches","en cours"],["done","Fini","fichiers déposés"]];
+const SLBL=Object.fromEntries(STEPS.map(s=>[s[0],s[1]+" · "+s[2]]));
+const COLORS=["#d7263d","#c9861a","#2f62c4","#1f8a55","#7a3fb8","#0f7c8c","#a14d1c","#4b5563"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let REC="Lucas Cortes",ME=null,EV=[],view="up",q="",tt,lockN=0,lockY=0,inviteToken="",resetToken="",gateMode="login",gateMsg="";
+$("contact").textContent=CONTACT_EMAIL;
+async function api(path,method="GET",data){
+  try{const r=await fetch("/api/"+path,{method,credentials:"same-origin",headers:data!==undefined?{"content-type":"application/json"}:{},body:data!==undefined?JSON.stringify(data):undefined});
+    let d={};try{d=await r.json()}catch(_){}return{ok:r.ok,status:r.status,data:d}}
+  catch(e){return{ok:false,status:0,data:{error:"network"}}}}
+const ERR={bad_email:"Adresse e-mail invalide.",weak_password:"Le mot de passe doit faire au moins 8 caractères.",bad_credentials:"Adresse ou mot de passe incorrect.",bad_token:"Ce lien n'est plus valable. Demande-en un nouveau.",bad_name:"Indique ton nom.",email_taken:"Un compte existe déjà avec cette adresse.",not_setup_email:"Cette adresse n'est pas celle prévue pour le premier compte (réglage SETUP_EMAIL).",no_setup_email:"Le réglage SETUP_EMAIL manque dans Cloudflare.",already_setup:"Le premier compte existe déjà : connecte-toi.",mail_failed:"L'e-mail n'a pas pu être envoyé.",bad_link:"Le lien doit commencer par https://",last_admin:"Tu es le dernier administrateur : nomme quelqu'un d'autre avant de supprimer ton compte.",self:"Impossible sur ton propre compte.",network:"Connexion au serveur impossible.",bad_event:"Cet évènement n'est plus dans le calendrier."};
+const errMsg=r=>ERR[r.data.error]||("Une erreur est survenue ("+(r.data.detail||("HTTP "+r.status))+").");
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2200)}
+function lock(){if(lockN++===0){lockY=scrollY;Object.assign(document.body.style,{position:"fixed",top:-lockY+"px",left:"0",right:"0",width:"100%"})}}
+function unlock(){if(lockN>0&&--lockN===0){Object.assign(document.body.style,{position:"",top:"",left:"",right:"",width:""});scrollTo(0,lockY)}}
+const show=id=>{const e=$(id);if(e.hidden){e.hidden=false;lock()}},hide=id=>{const e=$(id);if(!e.hidden){e.hidden=true;unlock()}};
+const initials=n=>n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"?";
+const colorOf=id=>COLORS[id%COLORS.length];
+// Dates : le serveur renvoie l'heure de Paris sous forme "AAAA-MM-JJTHH:MM".
+const P=s=>{const[d,t]=s.split("T"),[y,m,dd]=d.split("-").map(Number),[h,mi]=(t||"00:00").split(":").map(Number);return new Date(Date.UTC(y,m-1,dd,h,mi))};
+const fmt=(s,o)=>new Intl.DateTimeFormat("fr-FR",{timeZone:"UTC",...o}).format(P(s));
+const nowLocal=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date()).filter(x=>x.type!=="literal").map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}T${p.hour==="24"?"00":p.hour}:${p.minute}`};
+const isPast=e=>(e.end||e.start)<nowLocal();
+function when(e){
+  if(e.allDay)return "Toute la journée";
+  const t=fmt(e.start,{hour:"2-digit",minute:"2-digit"});
+  if(!e.end)return t;
+  const sameDay=e.end.slice(0,10)===e.start.slice(0,10)||(e.end.slice(11)<="06:00"&&P(e.end)-P(e.start)<864e5);
+  return t+" – "+(sameDay?fmt(e.end,{hour:"2-digit",minute:"2-digit"}):fmt(e.end,{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))}
+
+// ---------- Écrans d'accès ----------
+function gate(mode){gateMode=mode||gateMode;$("app").hidden=true;$("gate").hidden=false;renderGate()}
+function renderGate(){
+  const b=$("gatebox"),ok=gateMsg?`<p class="ok" role="status">${esc(gateMsg)}</p>`:"";
+  const pw=(lbl,ac)=>`<label for="gpw">${lbl}</label><input id="gpw" type="password" minlength="8" autocomplete="${ac}" required>`;
+  const em=(v,ro)=>`<label for="gem">Adresse e-mail</label><input id="gem" type="email" autocomplete="email" required value="${esc(v||"")}"${ro?" readonly":""}>`;
+  const nm=`<label for="gnm">Ton nom (visible par le club)</label><input id="gnm" type="text" maxlength="60" autocomplete="name" required>`;
+  const f=(inner,btn)=>`<form id="gf" novalidate>${inner}<p class="err" id="gerr" role="alert"></p><button class="btn" type="submit" id="gsub">${btn}</button></form>`;
+  if(gateMode==="setup")b.innerHTML=`<h2>Créer le compte administrateur</h2><p class="note">Premier lancement du site : ce compte pourra inviter les membres du club. Utilise l'adresse indiquée dans le réglage SETUP_EMAIL.</p>`+f(em()+nm+pw("Mot de passe (8 caractères minimum)","new-password"),"Créer le compte");
+  else if(gateMode==="invite")b.innerHTML=`<h2>Rejoindre MiProd</h2><p class="note">Tu as été invité·e à rejoindre le site du club. Choisis le nom que les autres verront et ton mot de passe.</p>`+f(em(inviteEmail,true)+nm+pw("Mot de passe (8 caractères minimum)","new-password"),"Créer mon compte");
+  else if(gateMode==="forgot")b.innerHTML=`<h2>Mot de passe oublié</h2>${ok}<p class="note">Indique ton adresse : tu recevras un lien pour choisir un nouveau mot de passe (valable 1 heure).</p>`+f(em(),"Envoyer le lien")+`<button class="linkb" data-gm="login">Retour à la connexion</button>`;
+  else if(gateMode==="reset")b.innerHTML=`<h2>Nouveau mot de passe</h2>`+f(pw("Nouveau mot de passe (8 caractères minimum)","new-password"),"Enregistrer et me connecter");
+  else b.innerHTML=`<h2>Connexion</h2>${ok}<p class="note">L'accès est réservé aux membres du club, sur invitation.</p>`+f(em()+pw("Mot de passe","current-password"),"Se connecter")+`<button class="linkb" data-gm="forgot">Mot de passe oublié ?</button>`;
+  const first=b.querySelector("input:not([readonly])");if(first)first.focus()}
+let inviteEmail="";
+async function submitGate(){
+  const er=$("gerr"),bt=$("gsub"),v=id=>$(id)?$(id).value.trim():"",pw=$("gpw")?$("gpw").value:"";er.textContent="";gateMsg="";
+  if($("gem")&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("gem"))){er.textContent=ERR.bad_email;return}
+  if($("gnm")&&!v("gnm")){er.textContent=ERR.bad_name;return}
+  if($("gpw")&&pw.length<8&&gateMode!=="login"){er.textContent=ERR.weak_password;return}
+  bt.disabled=true;let r;
+  if(gateMode==="login")r=await api("login","POST",{email:v("gem"),password:pw});
+  else if(gateMode==="setup")r=await api("setup","POST",{email:v("gem"),name:v("gnm"),password:pw});
+  else if(gateMode==="invite")r=await api("accept","POST",{token:inviteToken,name:v("gnm"),password:pw});
+  else if(gateMode==="reset")r=await api("reset","POST",{token:resetToken,password:pw});
+  else if(gateMode==="forgot"){r=await api("forgot","POST",{email:v("gem")});if(r.ok){gateMsg="Si un compte existe pour cette adresse, un e-mail vient de partir. Pense à regarder dans les indésirables.";renderGate();return}}
+  bt.disabled=false;
+  if(r.ok&&r.data.id){ME=r.data;start();return}
+  er.textContent=errMsg(r)}
+
+// ---------- Application ----------
+async function start(){
+  $("gate").hidden=true;$("app").hidden=false;
+  $("hello").textContent=ME.name;$("adminbtn").hidden=ME.role!=="admin";
+  await load()}
+async function load(){
+  const r=await api("events");
+  if(r.status===401){ME=null;gate("login");return}
+  if(!r.ok){$("list").innerHTML=`<div class="empty-state">Impossible de charger les évènements. ${esc(errMsg(r))}</div>`;return}
+  EV=r.data.events;REC=r.data.recipient||REC;window.__calErr=r.data.calendarError;render()}
+function match(e){if(!q)return true;const s=(e.title+" "+e.location+" "+e.team.map(x=>x.name).join(" ")).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");return q.split(/\s+/).every(w=>s.includes(w))}
+function render(){
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.v===view)));
+  const up=EV.filter(e=>!isPast(e)),past=EV.filter(isPast),mine=EV.filter(e=>e.team.some(x=>x.me)),presta=EV.filter(e=>e.presta);
+  const upPresta=up.filter(e=>e.presta&&!e.team.length).length,toSend=presta.filter(e=>isPast(e)&&!e.sent).length;
+  const todo=mine.filter(e=>e.team.find(x=>x.me).status!=="done").length;
+  const uncovered=up.filter(e=>!e.team.length).length;
+  $("stats").innerHTML=[[up.length,"évènements à venir",""],[uncovered,"à venir sans photographe"+(upPresta?` (dont ${upPresta} prestation${upPresta>1?"s":""})`:""),uncovered?"warn":""],[mine.length,"évènements que je couvre",""],view==="presta"?[toSend,"prestations passées à envoyer à "+REC,toSend?"warn":""]:[todo,"fiches à terminer",""]].map(([n,l,c])=>`<div class="stat ${c}"><b>${n}</b><span>${l}</span></div>`).join("");
+  let list=view==="up"?up:view==="past"?past.slice().reverse():view==="presta"?presta:mine.slice().sort((a,b)=>{const sa=a.team.find(x=>x.me).status==="done",sb=b.team.find(x=>x.me).status==="done";return sa-sb||a.start.localeCompare(b.start)});
+  list=list.filter(match);
+  let h=window.__calErr?`<div class="empty-state">Le calendrier n'a pas pu être lu (${esc(window.__calErr)}). Les fiches déjà suivies restent affichées.</div>`:"";
+  if(!list.length)h+=`<div class="empty-state">${q?"Aucun évènement ne correspond à ta recherche.":view==="mine"?"Tu ne couvres encore aucun évènement : choisis-en un dans « À venir ».":view==="presta"?"Aucune prestation repérée dans le calendrier. Un administrateur peut compléter la liste dans « Membres ».":view==="past"?"Aucun évènement passé dans les quatre derniers mois.":"Aucun évènement à venir dans le calendrier."}</div>`;
+  let month="";
+  for(const e of list){
+    const m=fmt(e.start,{month:"long",year:"numeric"});
+    if(view!=="mine"&&m!==month){month=m;h+=`<h2 class="month">${esc(m)}</h2>`}
+    h+=card(e)}
+  $("list").innerHTML=h}
+function card(e){
+  const mine=e.team.find(x=>x.me),past=isPast(e);
+  const team=e.team.length?`<div class="team">${e.team.map(x=>`<span class="who-chip"><span class="av ${x.status}" style="background:${colorOf(x.user_id)}">${esc(initials(x.name))}</span>${esc(x.name)}<span class="st ${x.status}">${esc(STEPS.find(s=>s[0]===x.status)[1])}</span>${x.status==="done"&&x.link?` <a href="${esc(x.link)}" target="_blank" rel="noopener" class="files">fichiers</a>`:""}</span>`).join("")}</div>`:`<p class="nobody">${past?"Personne n'a couvert cet évènement.":"Personne pour l'instant."}</p>`;
+  let act="";
+  if(mine){const i=STEPS.findIndex(s=>s[0]===mine.status);
+    act=`<div class="act"><div class="steps" role="group" aria-label="Avancement">${STEPS.map((s,j)=>`<button data-st="${s[0]}" data-e="${esc(e.id)}" class="${j===i?"on "+s[0]:j<i?"past":""}" aria-pressed="${j===i}"><span class="n">${j+1}</span>${s[1]}</button>`).join("")}</div>
+    <p class="small">${esc(SLBL[mine.status])}</p>
+    ${mine.status==="done"?`<form class="row linkf" data-e="${esc(e.id)}"><input type="url" placeholder="Lien vers les fichiers (https://…)" value="${esc(mine.link)}" aria-label="Lien vers les fichiers"><button class="btn small" type="submit">OK</button></form>`:""}
+    <button class="linkb small" data-leave="${esc(e.id)}">Me retirer de cet évènement</button></div>`}
+  else if(!e.archived)act=`<div class="act"><button class="btn" data-join="${esc(e.id)}">${past?"J'ai couvert cet évènement":"Je couvre cet évènement"}</button></div>`;
+  const tags=[e.presta?`<span class="tag presta" title="${esc(e.presta.auto?"Planning : "+e.presta.label:"Marqué à la main par un administrateur")}">Prestation · ${e.presta.kind==="video"?"vidéo":e.presta.kind==="both"?"photo + vidéo":"photo"}</span>`:"",
+    e.sent?`<span class="tag sent" title="${esc(e.sent.by?"Coché par "+e.sent.by:"")}">✓ Contenu envoyé à ${esc(REC)} · ${new Date(e.sent.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})}</span>`:e.presta&&past?`<span class="tag wait">À envoyer à ${esc(REC)}</span>`:""].join("");
+  const adm=ME&&ME.role==="admin"?`<div class="adm"><label><input type="checkbox" data-sent="${esc(e.id)}"${e.sent?" checked":""}> Contenu envoyé à ${esc(REC)}</label><label>Prestation <select data-presta="${esc(e.id)}" aria-label="Prestation"><option value="auto"${e.presta&&e.presta.auto||!e.presta&&!e.prestaAuto?"":""}>Automatique (${e.prestaAuto?"oui":"non"})</option><option value="1"${e.presta&&!e.presta.auto?" selected":""}>Oui</option><option value="0"${!e.presta&&e.prestaAuto?" selected":""}>Non</option></select></label></div>`:"";
+  const d=P(e.start);
+  return `<article class="ev${mine?" mine":""}${!e.team.length&&!past?" empty":""}"><div class="date"><div class="wd">${esc(fmt(e.start,{weekday:"short"}))}</div><div class="d">${d.getUTCDate()}</div><div class="m">${esc(fmt(e.start,{month:"short"}))}</div></div>
+  <div><h3>${esc(e.title)}</h3><p class="meta">${esc(when(e))}${e.location?" · "+esc(e.location):""}${e.archived?" · retiré du calendrier":""}</p>${tags?`<div class="tags">${tags}</div>`:""}${team}${e.description?`<details class="desc"><summary>Détails</summary><p>${esc(e.description)}</p></details>`:""}${adm}</div>${act}</article>`}
+
+// ---------- Administration ----------
+async function openAdmin(){show("admin");$("invres").innerHTML="";await Promise.all([loadMembers(),loadPrestas()])}
+async function loadMembers(){
+  const r=await api("admin/members");if(!r.ok){$("members").innerHTML=`<p class="err">${esc(errMsg(r))}</p>`;return}
+  const {users,invites,mail}=r.data;
+  $("members").innerHTML=(mail!=="ok"?`<p class="note">L'envoi d'e-mails n'est pas configuré : copie le lien d'invitation et envoie-le toi-même.</p>`:"")+
+  (invites.length?`<h3 style="margin:16px 0 6px">Invitations en attente</h3><div class="scroll"><table class="stack"><thead><tr><th>E-mail</th><th>Expire le</th><th></th></tr></thead><tbody>${invites.map(i=>`<tr><td>${esc(i.email)}</td><td>${new Date(i.expires_at).toLocaleDateString("fr-FR")}</td><td><button class="btn ghost small" data-revoke="${esc(i.email)}">Annuler</button></td></tr>`).join("")}</tbody></table></div>`:"")+
+  `<h3 style="margin:16px 0 6px">Membres (${users.length})</h3><div class="scroll"><table class="stack"><thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Évènements</th><th></th></tr></thead><tbody>${users.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td>${u.id===ME.id?"Administrateur":`<select data-role="${u.id}" aria-label="Rôle de ${esc(u.name)}"><option value="member"${u.role==="member"?" selected":""}>Membre</option><option value="admin"${u.role==="admin"?" selected":""}>Administrateur</option></select>`}</td><td>${u.events}</td><td>${u.id===ME.id?"":`<button class="btn ghost small" data-remove="${u.id}" data-name="${esc(u.name)}">Retirer</button>`}</td></tr>`).join("")}</tbody></table></div>`}
+
+async function loadPrestas(){
+  const r=await api("admin/prestations");if(!r.ok){$("prestas").innerHTML=`<p class="err">${esc(errMsg(r))}</p>`;return}
+  $("rec").value=r.data.recipient;
+  const kindSel=(k,id)=>`<select data-k="${id}" aria-label="Type">${[["photo","Photo"],["video","Vidéo"],["both","Photo + vidéo"]].map(([v,l])=>`<option value="${v}"${k===v?" selected":""}>${l}</option>`).join("")}</select>`;
+  const MN=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+  const row=(p,id)=>`<tr data-row="${id}"><td><input class="w1" data-f="label" value="${esc(p.label)}" aria-label="Nom" placeholder="Nom (ex. Gala)"></td><td><input class="w2" data-f="keywords" value="${esc(p.keywords)}" aria-label="Formulations" placeholder="gala, soiree de gala"></td><td><input class="w3" data-f="months" value="${esc(p.months?p.months.split(",").map(m=>MN[m-1]).join(", "):"")}" aria-label="Mois" placeholder="nov., déc."></td><td>${kindSel(p.kind,id)}</td><td><div class="row" style="flex-wrap:nowrap"><button class="btn small" data-psave="${id}">${id==="new"?"Ajouter":"OK"}</button>${id==="new"?"":`<button class="btn ghost small" data-pdel="${id}" aria-label="Supprimer ${esc(p.label)}">×</button>`}</div></td></tr>`;
+  $("prestas").innerHTML=`<div class="scroll"><table class="pr stack"><thead><tr><th>Nom</th><th>Formulations reconnues</th><th>Mois</th><th>Type</th><th></th></tr></thead><tbody>${r.data.prestations.map(p=>row(p,p.id)).join("")}${row({label:"",keywords:"",months:"",kind:"photo"},"new")}</tbody></table></div><p class="err" id="perr"></p>`}
+
+// ---------- Évènements utilisateur ----------
+document.addEventListener("click",async e=>{
+  const t=e.target,c=t.closest.bind(t);
+  if(c("[data-gm]")){gateMode=c("[data-gm]").dataset.gm;gateMsg="";renderGate();return}
+  if(c(".tabs button")){view=c(".tabs button").dataset.v;render();return}
+  if(c("[data-close]")){hide(c("[data-close]").dataset.close);return}
+  if(t.classList.contains("ov")){hide(t.id);return}
+  if(t.id==="privbtn"||t.id==="privbtn2"){show("priv");return}
+  if(t.id==="acctbtn"){$("nm").value=ME.name;$("acctmail").textContent="Connecté avec "+ME.email+(ME.role==="admin"?" · administrateur":"");$("delbox").innerHTML=`<button class="linkb" id="del" style="color:#b3261e">Supprimer mon compte</button>`;show("acct");return}
+  if(t.id==="adminbtn"){openAdmin();return}
+  if(t.id==="logout"){await api("logout","POST",{});hide("acct");ME=null;gateMsg="";gate("login");return}
+  if(t.id==="del"){$("delbox").innerHTML=`<p class="err">Ton compte et tes inscriptions aux évènements seront effacés définitivement.</p><div class="row"><button class="btn danger" id="delyes">Oui, supprimer</button><button class="btn ghost" id="delno">Annuler</button></div>`;return}
+  if(t.id==="delno"){$("delbox").innerHTML=`<button class="linkb" id="del" style="color:#b3261e">Supprimer mon compte</button>`;return}
+  if(t.id==="delyes"){const r=await api("account","DELETE",{});if(r.ok){hide("acct");ME=null;gateMsg="Compte supprimé.";gate("login")}else $("delbox").insertAdjacentHTML("beforeend",`<p class="err">${esc(errMsg(r))}</p>`);return}
+  const j=c("[data-join]");if(j){j.disabled=true;const r=await api("coverage","POST",{event_id:j.dataset.join});if(!r.ok)toast(errMsg(r));else toast("C'est noté : tu couvres cet évènement.");await load();return}
+  const st=c("[data-st]");if(st){const ev=EV.find(x=>x.id===st.dataset.e),m=ev.team.find(x=>x.me);const r=await api("coverage","PUT",{event_id:ev.id,status:st.dataset.st,link:m.link});if(!r.ok)toast(errMsg(r));else{m.status=st.dataset.st;m.updated_at=Date.now();render()}return}
+  const lv=c("[data-leave]");if(lv){const r=await api("coverage","DELETE",{event_id:lv.dataset.leave});if(!r.ok)toast(errMsg(r));await load();return}
+  const rv=c("[data-revoke]");if(rv){await api("admin/revoke","POST",{email:rv.dataset.revoke});loadMembers();return}
+  const rm=c("[data-remove]");if(rm){if(rm.dataset.confirm){await api("admin/remove","POST",{id:+rm.dataset.remove});loadMembers();load();}else{rm.dataset.confirm="1";rm.textContent="Confirmer le retrait";rm.classList.add("danger");rm.classList.remove("ghost")}return}
+  const ps=c("[data-psave]");if(ps){const tr=ps.closest("tr"),v=f=>tr.querySelector(`[data-f="${f}"]`).value,id=ps.dataset.psave;
+    const r=await api("admin/prestations","POST",{id:id==="new"?undefined:+id,label:v("label"),keywords:v("keywords"),months:v("months"),kind:tr.querySelector("[data-k]").value});
+    if(!r.ok){$("perr").textContent=r.data.error==="bad_presta"?"Indique un nom et au moins une formulation.":errMsg(r);return}
+    toast(id==="new"?"Prestation ajoutée":"Prestation enregistrée");await loadPrestas();load();return}
+  const pd=c("[data-pdel]");if(pd){if(pd.dataset.confirm){await api("admin/prestations","POST",{id:+pd.dataset.pdel,delete:true});await loadPrestas();load()}else{pd.dataset.confirm="1";pd.textContent="Supprimer ?";pd.classList.add("danger");pd.classList.remove("ghost")}return}
+  const cp=c("[data-copy]");if(cp){const v=$(cp.dataset.copy).value;try{await navigator.clipboard.writeText(v);toast("Lien copié")}catch(_){$(cp.dataset.copy).select();toast("Sélectionne et copie le lien")}return}
+});
+document.addEventListener("change",async e=>{
+  const s=e.target.closest("[data-role]");if(s){const r=await api("admin/role","POST",{id:+s.dataset.role,role:s.value});toast(r.ok?"Rôle mis à jour":errMsg(r));return}
+  const sc=e.target.closest("[data-sent]");if(sc){const r=await api("admin/flag","POST",{event_id:sc.dataset.sent,sent:sc.checked});if(!r.ok){toast(errMsg(r));sc.checked=!sc.checked;return}toast(sc.checked?"Marqué comme envoyé à "+REC:"Envoi décoché");load();return}
+  const pr=e.target.closest("[data-presta]");if(pr){const v=pr.value,r=await api("admin/flag","POST",{event_id:pr.dataset.presta,presta:v==="auto"?null:v==="1"});if(!r.ok)toast(errMsg(r));load();return}});
+document.addEventListener("submit",async e=>{
+  e.preventDefault();const f=e.target;
+  if(f.id==="gf"){submitGate();return}
+  if(f.id==="recf"){const r=await api("admin/settings","POST",{recipient:$("rec").value});if(r.ok){REC=r.data.recipient;toast("Destinataire enregistré");render()}else toast(errMsg(r));return}
+  if(f.id==="namef"){const r=await api("me","PUT",{name:$("nm").value});if(r.ok){ME=r.data;$("hello").textContent=ME.name;toast("Nom enregistré");load()}else toast(errMsg(r));return}
+  if(f.id==="invf"){const em=$("invm").value.trim();const r=await api("admin/invite","POST",{email:em});
+    if(!r.ok){$("invres").innerHTML=`<p class="err">${esc(errMsg(r))}</p>`;return}
+    $("invm").value="";
+    $("invres").innerHTML=`<p class="${r.data.mailed?"ok":"note"}">${r.data.mailed?"Invitation envoyée à "+esc(em)+".":"E-mail non envoyé"+(r.data.mailError?" ("+esc(r.data.mailError)+")":"")+" : transmets ce lien toi-même."} Lien valable 14 jours :</p><div class="copyline"><input id="invlink" type="text" readonly value="${esc(r.data.link)}" aria-label="Lien d'invitation"><button class="btn small" data-copy="invlink" type="button">Copier</button></div>`;
+    loadMembers();return}
+  if(f.classList.contains("linkf")){const id=f.dataset.e,ev=EV.find(x=>x.id===id),m=ev.team.find(x=>x.me),link=f.querySelector("input").value.trim();
+    const r=await api("coverage","PUT",{event_id:id,status:m.status,link});if(r.ok){m.link=link;toast("Lien enregistré");render()}else toast(errMsg(r));return}
+});
+$("q").addEventListener("input",e=>{q=e.target.value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");render()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")["priv","admin","acct"].forEach(id=>{if(!$(id).hidden)hide(id)})});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&ME)load()});
+
+// ---------- Démarrage ----------
+(async()=>{
+  const p=new URLSearchParams(location.search);inviteToken=p.get("invite")||"";resetToken=p.get("reset")||"";
+  if(inviteToken||resetToken)history.replaceState(null,"",location.pathname);
+  if(inviteToken){const r=await api("invite?token="+encodeURIComponent(inviteToken));if(r.ok){inviteEmail=r.data.email;gate("invite");return}gateMsg="";gate("login");$("gerr").textContent="Ce lien d'invitation n'est plus valable : demande une nouvelle invitation.";return}
+  if(resetToken){gate("reset");return}
+  const r=await api("me");
+  if(r.ok){ME=r.data;start();return}
+  const s=await api("status");
+  gate(s.ok&&s.data.needsSetup?"setup":"login");
+})();
+}
+</script>
+</body>
+</html>

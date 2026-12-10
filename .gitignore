@@ -1,0 +1,9 @@
+# Configuration locale de Claude Code
+.claude/
+
+# Cache et fichiers de compilation temporaires de Wrangler (contient l'ID du compte Cloudflare)
+.wrangler/
+
+# Secrets locaux de Wrangler et dépendances, au cas où
+.dev.vars
+node_modules/
