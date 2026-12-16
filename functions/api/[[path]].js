@@ -262,6 +262,16 @@ async function settings(env) {
   }
   return { recipient: s.recipient || "Lucas Cortes" };
 }
+// Évènements retirés du site par un administrateur (ils restent dans le calendrier Google).
+// La table est créée automatiquement au premier besoin : aucune migration à lancer.
+let hiddenReady = false;
+async function hiddenIds(env) {
+  if (!hiddenReady) {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS hidden_events (event_id TEXT PRIMARY KEY, title TEXT NOT NULL, start TEXT NOT NULL, hidden_by INTEGER, hidden_at INTEGER NOT NULL)").run();
+    hiddenReady = true;
+  }
+  return new Set((((await env.DB.prepare("SELECT event_id FROM hidden_events").all()).results) || []).map(r => r.event_id));
+}
 const prestaList = async env => (await env.DB.prepare("SELECT id, label, keywords, months, kind, position FROM prestations ORDER BY position, id").all()).results || [];
 
 let calCache = { at: 0, url: "", events: null };
@@ -408,7 +418,9 @@ async function handle({ request, env, params }) {
   if (!user) return json({ error: "signed_out" }, 401);
 
   if (route === "events" && method === "GET") {
-    const { events, error } = await loadEvents(env);
+    const hidden = await hiddenIds(env);
+    const { events: all, error } = await loadEvents(env);
+    const events = all.filter(e => !hidden.has(e.id));
     const cov = (await env.DB.prepare("SELECT c.event_id, c.user_id, c.status, c.link, c.title, c.start, c.updated_at, u.name FROM coverage c JOIN users u ON u.id = c.user_id").all()).results || [];
     const byEvent = new Map();
     for (const c of cov) { if (!byEvent.has(c.event_id)) byEvent.set(c.event_id, []); byEvent.get(c.event_id).push({ user_id: c.user_id, name: c.name, status: c.status, link: c.link || "", updated_at: c.updated_at, me: c.user_id === user.id }); }
@@ -423,7 +435,7 @@ async function handle({ request, env, params }) {
     const ids = new Set(events.map(e => e.id));
     const list = events.map(e => decorate({ ...e, team: byEvent.get(e.id) || [] }));
     // Évènements suivis mais sortis du calendrier ou de la fenêtre : on garde leur fiche.
-    for (const [id, team] of byEvent) if (!ids.has(id)) { const c = cov.find(x => x.event_id === id); list.push(decorate({ id, title: c.title, start: c.start, end: null, allDay: false, location: "", description: "", archived: true, team })); }
+    for (const [id, team] of byEvent) if (!ids.has(id) && !hidden.has(id)) { const c = cov.find(x => x.event_id === id); list.push(decorate({ id, title: c.title, start: c.start, end: null, allDay: false, location: "", description: "", archived: true, team })); }
     list.sort((a, b) => a.start.localeCompare(b.start));
     return json({ events: list, recipient: cfg.recipient, calendarError: error || null, now: new Date().toISOString() });
   }
@@ -435,7 +447,7 @@ async function handle({ request, env, params }) {
     if (method === "POST") {
       const { events } = await loadEvents(env);
       const ev = events.find(e => e.id === id);
-      if (!ev) return json({ error: "bad_event" }, 404);
+      if (!ev || (await hiddenIds(env)).has(id)) return json({ error: "bad_event" }, 404);
       await env.DB.prepare("INSERT OR IGNORE INTO coverage (event_id, user_id, status, link, title, start, updated_at) VALUES (?, ?, 'shooting', '', ?, ?, ?)")
         .bind(id, user.id, ev.title.slice(0, 200), ev.start, Date.now()).run();
       return json({ ok: true });
@@ -506,6 +518,28 @@ async function handle({ request, env, params }) {
       await env.DB.prepare("INSERT OR REPLACE INTO event_flags (event_id, presta, sent_at, sent_by, title, start) VALUES (?, ?, ?, ?, ?, ?)")
         .bind(id, presta, sentAt, sentBy, String(ev.title).slice(0, 200), ev.start).run();
       return json({ ok: true });
+    }
+    // Retirer un évènement du site (hide: true) ou le rétablir (hide: false). Le calendrier n'est pas modifié,
+    // et les inscriptions des membres sont conservées : elles réapparaissent si l'évènement est rétabli.
+    if (route === "admin/hide" && method === "POST") {
+      const id = String(b.event_id || "").slice(0, 300);
+      if (!id) return json({ error: "bad_event" }, 400);
+      await hiddenIds(env);
+      if (b.hide === false) {
+        await env.DB.prepare("DELETE FROM hidden_events WHERE event_id = ?").bind(id).run();
+        return json({ ok: true });
+      }
+      const { events } = await loadEvents(env);
+      const ev = events.find(e => e.id === id) || await env.DB.prepare("SELECT title, start FROM coverage WHERE event_id = ?").bind(id).first() || await env.DB.prepare("SELECT title, start FROM event_flags WHERE event_id = ?").bind(id).first();
+      if (!ev) return json({ error: "bad_event" }, 404);
+      await env.DB.prepare("INSERT OR REPLACE INTO hidden_events (event_id, title, start, hidden_by, hidden_at) VALUES (?, ?, ?, ?, ?)")
+        .bind(id, String(ev.title).slice(0, 200), ev.start, user.id, Date.now()).run();
+      return json({ ok: true });
+    }
+    if (route === "admin/hidden" && method === "GET") {
+      await hiddenIds(env);
+      const rows = (await env.DB.prepare("SELECT h.event_id, h.title, h.start, h.hidden_at, u.name AS hidden_by FROM hidden_events h LEFT JOIN users u ON u.id = h.hidden_by ORDER BY h.start DESC").all()).results || [];
+      return json({ hidden: rows });
     }
     if (route === "admin/invite" && method === "POST") {
       const mail = String(b.email || "").trim().toLowerCase();
