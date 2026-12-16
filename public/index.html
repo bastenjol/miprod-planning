@@ -215,7 +215,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:14px;color:
     <div class="who"><span id="hello" style="opacity:.8"></span><button class="pill" id="adminbtn" hidden>Membres</button><button class="pill" id="acctbtn">Mon compte</button></div>
   </div></header>
   <div class="wrap">
-    <div class="head"><div><p class="eyebrow">Planning du club</p><h1>Couverture photo des évènements</h1><p class="sub">Indique les évènements que tu photographies ou filmes, puis fais avancer ta fiche jusqu'au dépôt des fichiers. Tout le club voit qui couvre quoi.</p></div></div>
+    <div class="head"><div><p class="eyebrow">Planning du club</p><h1>Couverture photo des évènements</h1><p class="sub" id="sub">Indique les évènements que tu photographies ou filmes, puis fais avancer ta fiche jusqu'au dépôt des fichiers. Tout le club voit qui couvre quoi.</p></div></div>
     <div class="stats" id="stats"></div>
   </div>
   </div>
@@ -262,8 +262,8 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:14px;color:
   <h2 id="privt">Confidentialité et données personnelles</h2>
   <p>Cette page explique, conformément au RGPD (Règlement général sur la protection des données), quelles données le site de MiProd conserve et pourquoi.</p>
   <h3>Responsable du traitement</h3><p>Le club MiProd, représenté par Bastien Enjolras, joignable à <b id="contact"></b>.</p>
-  <h3>Données conservées</h3><ul><li>Pour chaque membre : adresse e-mail, nom affiché, mot de passe sous forme chiffrée (jamais en clair), rôle (membre ou administrateur) et date de création du compte.</li><li>Pour chaque évènement couvert : le nom du membre, son état d'avancement, le lien éventuel vers les fichiers, ainsi que le titre et la date de l'évènement.</li><li>Un cookie de session, strictement nécessaire pour rester connecté (30 jours).</li></ul>
-  <p>Ces informations sont visibles par les membres connectés du club, et par eux seuls. Aucune publicité, aucun traceur, aucune revente.</p>
+  <h3>Données conservées</h3><ul><li>Pour chaque membre : adresse e-mail, nom affiché, mot de passe sous forme chiffrée (jamais en clair), rôle (membre ou administrateur) et date de création du compte.</li><li>Pour chaque évènement couvert : le nom du membre (visible de tous dans le planning), son état d'avancement, le lien éventuel vers les fichiers, ainsi que le titre et la date de l'évènement.</li><li>Un cookie de session, strictement nécessaire pour rester connecté (30 jours).</li></ul>
+  <p>Le planning est consultable par tous, sans compte : les évènements, le nom des membres qui les couvrent et leur étape d'avancement. Les adresses e-mail, les liens vers les fichiers et l'administration restent réservés aux membres connectés. Aucune publicité, aucun traceur, aucune revente.</p>
   <h3>Pourquoi</h3><p>Organiser la couverture photo et vidéo des évènements des associations et suivre l'avancement des fichiers. La base légale est l'intérêt légitime du club à organiser ses activités, auquel s'ajoute ton accord en acceptant l'invitation.</p>
   <h3>Qui y a accès</h3><p>Les membres du club. Les données sont hébergées par Cloudflare, Inc. ; les e-mails d'invitation et de réinitialisation sont envoyés par Resend. Ces prestataires peuvent traiter des données hors de l'Union européenne, dans le cadre de garanties contractuelles prévues par le RGPD.</p>
   <h3>Durée de conservation</h3><p>Tant que le compte existe. Les invitations expirent après 14 jours, les liens de mot de passe après 1 heure.</p>
@@ -280,7 +280,7 @@ const SLBL=Object.fromEntries(STEPS.map(s=>[s[0],s[1]+" · "+s[2]]));
 const COLORS=["#d7263d","#c9861a","#2f62c4","#1f8a55","#7a3fb8","#0f7c8c","#a14d1c","#4b5563"];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let ANIM=true,REC="Lucas Cortes",ME=null,EV=[],view="up",q="",tt,lockN=0,lockY=0,inviteToken="",resetToken="",gateMode="login",gateMsg="";
+let GUEST=false,ANIM=true,REC="Lucas Cortes",ME=null,EV=[],view="up",q="",tt,lockN=0,lockY=0,inviteToken="",resetToken="",gateMode="login",gateMsg="";
 $("contact").textContent=CONTACT_EMAIL;
 async function api(path,method="GET",data){
   try{const r=await fetch("/api/"+path,{method,credentials:"same-origin",headers:data!==undefined?{"content-type":"application/json"}:{},body:data!==undefined?JSON.stringify(data):undefined});
@@ -318,7 +318,7 @@ function renderGate(){
   else if(gateMode==="invite")b.innerHTML=`<h2>Rejoindre MiProd</h2><p class="note">Tu as été invité·e à rejoindre le site du club. Choisis le nom que les autres verront et ton mot de passe.</p>`+f(em(inviteEmail,true)+nm+pw("Mot de passe (8 caractères minimum)","new-password"),"Créer mon compte");
   else if(gateMode==="forgot")b.innerHTML=`<h2>Mot de passe oublié</h2>${ok}<p class="note">Indique ton adresse : tu recevras un lien pour choisir un nouveau mot de passe (valable 1 heure).</p>`+f(em(),"Envoyer le lien")+`<button class="linkb" data-gm="login">Retour à la connexion</button>`;
   else if(gateMode==="reset")b.innerHTML=`<h2>Nouveau mot de passe</h2>`+f(pw("Nouveau mot de passe (8 caractères minimum)","new-password"),"Enregistrer et me connecter");
-  else b.innerHTML=`<h2>Connexion</h2>${ok}<p class="note">L'accès est réservé aux membres du club, sur invitation.</p>`+f(em()+pw("Mot de passe","current-password"),"Se connecter")+`<button class="linkb" data-gm="forgot">Mot de passe oublié ?</button>`;
+  else b.innerHTML=`<h2>Connexion</h2>${ok}<p class="note">L'accès est réservé aux membres du club, sur invitation.</p>`+f(em()+pw("Mot de passe","current-password"),"Se connecter")+`<button class="linkb" data-gm="forgot">Mot de passe oublié ?</button><button class="btn ghost" type="button" data-guest>Consulter le planning sans compte</button>`;
   const first=b.querySelector("input:not([readonly])");if(first)first.focus()}
 let inviteEmail="";
 async function submitGate(){
@@ -333,16 +333,21 @@ async function submitGate(){
   else if(gateMode==="reset")r=await api("reset","POST",{token:resetToken,password:pw});
   else if(gateMode==="forgot"){r=await api("forgot","POST",{email:v("gem")});if(r.ok){gateMsg="Si un compte existe pour cette adresse, un e-mail vient de partir. Pense à regarder dans les indésirables.";renderGate();return}}
   bt.disabled=false;
-  if(r.ok&&r.data.id){ME=r.data;start();return}
+  if(r.ok&&r.data.id){ME=r.data;GUEST=false;start();return}
   er.textContent=errMsg(r)}
 
 // ---------- Application ----------
 async function start(){
   $("gate").hidden=true;$("app").hidden=false;
-  $("hello").textContent=ME.name;$("adminbtn").hidden=ME.role!=="admin";
-  await load()}
+  // Visiteur sans compte : lecture seule (pas d'inscription, pas d'onglet « Mes évènements », pas de liens vers les fichiers).
+  $("hello").textContent=GUEST?"":ME.name;$("adminbtn").hidden=GUEST||ME.role!=="admin";
+  $("acctbtn").textContent=GUEST?"Se connecter":"Mon compte";
+  document.querySelector('.tabs button[data-v="mine"]').hidden=GUEST;if(GUEST&&view==="mine")view="up";
+  $("sub").textContent=GUEST?"Consultation libre : les évènements des associations et les membres de MiProd qui les couvrent. Membre du club ? Connecte-toi pour t'inscrire et suivre tes fiches.":"Indique les évènements que tu photographies ou filmes, puis fais avancer ta fiche jusqu'au dépôt des fichiers. Tout le club voit qui couvre quoi.";
+  ANIM=true;await load()}
+function guest(){ME=null;GUEST=true;start()}
 async function load(){
-  const r=await api("events");
+  const r=await api(GUEST?"public/events":"events");
   if(r.status===401){ME=null;gate("login");return}
   if(!r.ok){$("list").innerHTML=`<div class="empty-state">Impossible de charger les évènements. ${esc(errMsg(r))}</div>`;return}
   EV=r.data.events;REC=r.data.recipient||REC;window.__calErr=r.data.calendarError;render()}
@@ -353,7 +358,9 @@ function render(){
   const upPresta=up.filter(e=>e.presta&&!e.team.length).length,toSend=presta.filter(e=>isPast(e)&&!e.sent).length;
   const todo=mine.filter(e=>e.team.find(x=>x.me).status!=="done").length;
   const uncovered=up.filter(e=>!e.team.length).length;
-  $("stats").innerHTML=[[up.length,"évènements à venir",""],[uncovered,"à venir sans photographe"+(upPresta?` (dont ${upPresta} prestation${upPresta>1?"s":""})`:""),uncovered?"warn":""],[mine.length,"évènements que je couvre",""],view==="presta"?[toSend,"prestations passées à envoyer à "+REC,toSend?"warn":""]:[todo,"fiches à terminer",""]].map(([n,l,c])=>`<div class="stat ${c}"><b>${n}</b><span>${l}</span></div>`).join("");
+  const covered=up.filter(e=>e.team.length).length,upP=up.filter(e=>e.presta).length;
+  if(GUEST)$("stats").innerHTML=[[up.length,"évènements à venir",""],[covered,"à venir déjà couverts",""],[uncovered,"à venir sans photographe",uncovered?"warn":""],[upP,"prestations à venir",""]].map(([n,l,c])=>`<div class="stat ${c}"><b>${n}</b><span>${l}</span></div>`).join("");
+  else $("stats").innerHTML=[[up.length,"évènements à venir",""],[uncovered,"à venir sans photographe"+(upPresta?` (dont ${upPresta} prestation${upPresta>1?"s":""})`:""),uncovered?"warn":""],[mine.length,"évènements que je couvre",""],view==="presta"?[toSend,"prestations passées à envoyer à "+REC,toSend?"warn":""]:[todo,"fiches à terminer",""]].map(([n,l,c])=>`<div class="stat ${c}"><b>${n}</b><span>${l}</span></div>`).join("");
   let list=view==="up"?up:view==="past"?past.slice().reverse():view==="presta"?presta:mine.slice().sort((a,b)=>{const sa=a.team.find(x=>x.me).status==="done",sb=b.team.find(x=>x.me).status==="done";return sa-sb||a.start.localeCompare(b.start)});
   list=list.filter(match);
   let h=window.__calErr?`<div class="empty-state">Le calendrier n'a pas pu être lu (${esc(window.__calErr)}). Les fiches déjà suivies restent affichées.</div>`:"";
@@ -379,7 +386,7 @@ function card(e){
     <p class="small">${esc(SLBL[mine.status])}</p>
     ${mine.status==="done"?`<form class="row linkf" data-e="${esc(e.id)}"><input type="url" placeholder="Lien vers les fichiers (https://…)" value="${esc(mine.link)}" aria-label="Lien vers les fichiers"><button class="btn small" type="submit">OK</button></form>`:""}
     <button class="linkb small" data-leave="${esc(e.id)}">Me retirer de cet évènement</button></div>`}
-  else if(!e.archived)act=`<div class="act"><button class="btn" data-join="${esc(e.id)}">${past?"J'ai couvert cet évènement":"Je couvre cet évènement"}</button></div>`;
+  else if(!e.archived&&!GUEST)act=`<div class="act"><button class="btn" data-join="${esc(e.id)}">${past?"J'ai couvert cet évènement":"Je couvre cet évènement"}</button></div>`;
   const tags=[e.presta?`<span class="tag presta" title="${esc(e.presta.auto?"Planning : "+e.presta.label:"Marqué à la main par un administrateur")}">Prestation · ${e.presta.kind==="video"?"vidéo":e.presta.kind==="both"?"photo + vidéo":"photo"}</span>`:"",
     e.sent?`<span class="tag sent" title="${esc(e.sent.by?"Coché par "+e.sent.by:"")}">✓ Contenu envoyé à ${esc(REC)} · ${new Date(e.sent.at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})}</span>`:e.presta&&past?`<span class="tag wait">À envoyer à ${esc(REC)}</span>`:""].join("");
   const adm=ME&&ME.role==="admin"?`<div class="adm"><label><input type="checkbox" data-sent="${esc(e.id)}"${e.sent?" checked":""}> Contenu envoyé à ${esc(REC)}</label><label>Prestation <select data-presta="${esc(e.id)}" aria-label="Prestation"><option value="auto"${e.presta&&e.presta.auto||!e.presta&&!e.prestaAuto?"":""}>Automatique (${e.prestaAuto?"oui":"non"})</option><option value="1"${e.presta&&!e.presta.auto?" selected":""}>Oui</option><option value="0"${!e.presta&&e.prestaAuto?" selected":""}>Non</option></select></label><button class="linkb hide-ev" data-hide="${esc(e.id)}">Retirer du site</button></div>`:"";
@@ -416,9 +423,11 @@ document.addEventListener("click",async e=>{
   if(c("[data-close]")){hide(c("[data-close]").dataset.close);return}
   if(t.classList.contains("ov")){hide(t.id);return}
   if(t.id==="privbtn"||t.id==="privbtn2"){show("priv");return}
+  if(t.id==="acctbtn"&&GUEST){gateMsg="";gate("login");return}
+  if(c("[data-guest]")){gateMsg="";guest();return}
   if(t.id==="acctbtn"){$("nm").value=ME.name;$("acctmail").textContent="Connecté avec "+ME.email+(ME.role==="admin"?" · administrateur":"");$("delbox").innerHTML=`<button class="linkb" id="del" style="color:#b3261e">Supprimer mon compte</button>`;show("acct");return}
   if(t.id==="adminbtn"){openAdmin();return}
-  if(t.id==="logout"){await api("logout","POST",{});hide("acct");ME=null;gateMsg="";gate("login");return}
+  if(t.id==="logout"){await api("logout","POST",{});hide("acct");gateMsg="";guest();toast("Tu es déconnecté·e : consultation sans compte");return}
   if(t.id==="del"){$("delbox").innerHTML=`<p class="err">Ton compte et tes inscriptions aux évènements seront effacés définitivement.</p><div class="row"><button class="btn danger" id="delyes">Oui, supprimer</button><button class="btn ghost" id="delno">Annuler</button></div>`;return}
   if(t.id==="delno"){$("delbox").innerHTML=`<button class="linkb" id="del" style="color:#b3261e">Supprimer mon compte</button>`;return}
   if(t.id==="delyes"){const r=await api("account","DELETE",{});if(r.ok){hide("acct");ME=null;gateMsg="Compte supprimé.";gate("login")}else $("delbox").insertAdjacentHTML("beforeend",`<p class="err">${esc(errMsg(r))}</p>`);return}
@@ -455,7 +464,7 @@ document.addEventListener("submit",async e=>{
 });
 $("q").addEventListener("input",e=>{q=e.target.value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");render()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")["priv","admin","acct"].forEach(id=>{if(!$(id).hidden)hide(id)})});
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&ME)load()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&(ME||GUEST))load()});
 
 // ---------- Démarrage ----------
 (async()=>{
@@ -466,7 +475,8 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
   const r=await api("me");
   if(r.ok){ME=r.data;start();return}
   const s=await api("status");
-  gate(s.ok&&s.data.needsSetup?"setup":"login");
+  if(s.ok&&s.data.needsSetup){gate("setup");return}
+  guest();
 })();
 }
 </script>

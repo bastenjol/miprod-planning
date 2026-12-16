@@ -413,32 +413,14 @@ async function handle({ request, env, params }) {
     return json(me(u), 201, { "set-cookie": await openSession(env, u.id) });
   }
 
+  // Consultation du planning : « public/events » est ouverte à tous (lecture seule, sans compte).
+  if (route === "public/events" && method === "GET") return json(await planning(env, null));
+
   // ----- À partir d'ici : membres connectés -----
   const user = await currentUser(env, request);
   if (!user) return json({ error: "signed_out" }, 401);
 
-  if (route === "events" && method === "GET") {
-    const hidden = await hiddenIds(env);
-    const { events: all, error } = await loadEvents(env);
-    const events = all.filter(e => !hidden.has(e.id));
-    const cov = (await env.DB.prepare("SELECT c.event_id, c.user_id, c.status, c.link, c.title, c.start, c.updated_at, u.name FROM coverage c JOIN users u ON u.id = c.user_id").all()).results || [];
-    const byEvent = new Map();
-    for (const c of cov) { if (!byEvent.has(c.event_id)) byEvent.set(c.event_id, []); byEvent.get(c.event_id).push({ user_id: c.user_id, name: c.name, status: c.status, link: c.link || "", updated_at: c.updated_at, me: c.user_id === user.id }); }
-    const cfg = await settings(env), prestas = await prestaList(env);
-    const flags = new Map((((await env.DB.prepare("SELECT f.event_id, f.presta, f.sent_at, u.name AS sent_by FROM event_flags f LEFT JOIN users u ON u.id = f.sent_by").all()).results) || []).map(f => [f.event_id, f]));
-    const decorate = e => {
-      const f = flags.get(e.id), auto = matchPresta(prestas, e.title, e.start);
-      const on = f && f.presta !== null ? !!f.presta : !!auto;
-      return { ...e, presta: on ? { label: auto ? auto.label : "Prestation", kind: auto ? auto.kind : "photo", auto: !(f && f.presta !== null) } : null,
-        prestaAuto: auto ? auto.label : null, sent: f && f.sent_at ? { at: f.sent_at, by: f.sent_by || "" } : null };
-    };
-    const ids = new Set(events.map(e => e.id));
-    const list = events.map(e => decorate({ ...e, team: byEvent.get(e.id) || [] }));
-    // Évènements suivis mais sortis du calendrier ou de la fenêtre : on garde leur fiche.
-    for (const [id, team] of byEvent) if (!ids.has(id) && !hidden.has(id)) { const c = cov.find(x => x.event_id === id); list.push(decorate({ id, title: c.title, start: c.start, end: null, allDay: false, location: "", description: "", archived: true, team })); }
-    list.sort((a, b) => a.start.localeCompare(b.start));
-    return json({ events: list, recipient: cfg.recipient, calendarError: error || null, now: new Date().toISOString() });
-  }
+  if (route === "events" && method === "GET") return json(await planning(env, user));
 
   if (route === "coverage") {
     const b = await body(request);
@@ -569,6 +551,31 @@ async function handle({ request, env, params }) {
   }
 
   return json({ error: "not_found" }, 404);
+}
+
+// Planning (évènements + équipes). user = null pour un visiteur sans compte : il voit les évènements,
+// les noms des membres qui les couvrent et leur étape, mais pas les liens vers les fichiers.
+async function planning(env, user) {
+    const hidden = await hiddenIds(env);
+    const { events: all, error } = await loadEvents(env);
+    const events = all.filter(e => !hidden.has(e.id));
+    const cov = (await env.DB.prepare("SELECT c.event_id, c.user_id, c.status, c.link, c.title, c.start, c.updated_at, u.name FROM coverage c JOIN users u ON u.id = c.user_id").all()).results || [];
+    const byEvent = new Map();
+    for (const c of cov) { if (!byEvent.has(c.event_id)) byEvent.set(c.event_id, []); byEvent.get(c.event_id).push({ user_id: c.user_id, name: c.name, status: c.status, link: user ? c.link || "" : "", updated_at: user ? c.updated_at : null, me: !!user && c.user_id === user.id }); }
+    const cfg = await settings(env), prestas = await prestaList(env);
+    const flags = new Map((((await env.DB.prepare("SELECT f.event_id, f.presta, f.sent_at, u.name AS sent_by FROM event_flags f LEFT JOIN users u ON u.id = f.sent_by").all()).results) || []).map(f => [f.event_id, f]));
+    const decorate = e => {
+      const f = flags.get(e.id), auto = matchPresta(prestas, e.title, e.start);
+      const on = f && f.presta !== null ? !!f.presta : !!auto;
+      return { ...e, presta: on ? { label: auto ? auto.label : "Prestation", kind: auto ? auto.kind : "photo", auto: !(f && f.presta !== null) } : null,
+        prestaAuto: auto ? auto.label : null, sent: f && f.sent_at ? { at: f.sent_at, by: user ? f.sent_by || "" : "" } : null };
+    };
+    const ids = new Set(events.map(e => e.id));
+    const list = events.map(e => decorate({ ...e, team: byEvent.get(e.id) || [] }));
+    // Évènements suivis mais sortis du calendrier ou de la fenêtre : on garde leur fiche.
+    for (const [id, team] of byEvent) if (!ids.has(id) && !hidden.has(id)) { const c = cov.find(x => x.event_id === id); list.push(decorate({ id, title: c.title, start: c.start, end: null, allDay: false, location: "", description: "", archived: true, team })); }
+    list.sort((a, b) => a.start.localeCompare(b.start));
+    return { events: list, recipient: cfg.recipient, calendarError: error || null, now: new Date().toISOString(), guest: !user };
 }
 
 async function removeUser(env, id) {
